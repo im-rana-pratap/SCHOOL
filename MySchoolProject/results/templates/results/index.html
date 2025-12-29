@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College Result Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', sans-serif; overflow-x: hidden; }
+        
+        /* Header */
+        .hero-section { background: #002147; color: white; padding: 20px 10px; }
+        
+        /* Search Box Mobile Friendly */
+        .search-container { 
+            background: white; border-radius: 12px; padding: 20px; 
+            margin-top: -15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+        }
+
+        /* Marksheet Box Responsive */
+        .marksheet-box { 
+            background: white; border: 2px solid #222; padding: 20px; 
+            margin: 20px auto; max-width: 850px; position: relative;
+        }
+
+        /* Mobile Table Fix - स्क्रीन छोटी होने पर टेबल स्क्रॉल होगी */
+        .table-responsive {
+            border: none;
+        }
+
+        /* Responsive Text */
+        @media (max-width: 576px) {
+            .hero-section h2 { font-size: 1.2rem; }
+            .marksheet-box { padding: 15px; border-width: 1px; }
+            .marksheet-box h1 { font-size: 1.1rem !important; }
+            .college-header p { font-size: 0.8rem; }
+            .student-info p { font-size: 0.85rem; margin-bottom: 5px; }
+            .signature-section p { font-size: 0.7rem; }
+        }
+
+        /* Print Settings */
+        @media print {
+            @page { size: A4; margin: 10mm; }
+            .no-print { display: none !important; }
+            .marksheet-box { border: 2px solid #000 !important; margin: 0 !important; width: 100% !important; }
+        }
+
+        .summary-box { background: #f8f9fa !important; border: 1px solid #000; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="hero-section text-center no-print">
+    <h2 class="fw-bold">DEVIL'S FAMILY SCHOOL</h2>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center no-print">
+        <div class="col-lg-10">
+            <div class="search-container">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                            <select name="session_id" class="form-select" required>
+                                <option value="" selected disabled>Year</option>
+                                {% for sess in all_sessions %}
+                                    <option value="{{ sess.id }}">{{ sess.year_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <select name="class_id" class="form-select" required>
+                                <option value="" selected disabled>Class</option>
+                                {% for cls in all_classes %}
+                                    <option value="{{ cls.id }}">{{ cls.class_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <input type="text" name="roll_number" class="form-control" placeholder="Roll Number" required>
+                        </div>
+                        <div class="col-12 col-md-2">
+                            <button type="submit" class="btn btn-primary w-100 fw-bold text-uppercase">Search</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if result %}
+    <div class="marksheet-box shadow" id="marksheet">
+        <div class="text-center mb-3 college-header">
+            <h1 class="fw-bold mb-0" style="color: #002147; font-size: 1.8rem;">DEVIL'S FAMILY SCHOOL</h1>
+            <p class="text-muted small mb-0">Board of Secondary Education, U.P.</p>
+            <hr class="my-2 border-dark">
+            <h5 class="text-decoration-underline fw-bold">MARK STATEMENT</h5>
+        </div>
+
+        <div class="row mb-3 student-info">
+            <div class="col-7 col-md-7 border-end">
+                <p class="mb-1"><strong>NAME:</strong> {{ result.student.name|upper }}</p>
+                <p class="mb-1"><strong>CLASS:</strong> {{ result.student.class_level.class_name }}</p>
+            </div>
+            <div class="col-5 col-md-5 text-end">
+                <p class="mb-1"><strong>ROLL:</strong> {{ result.student.roll_number }}</p>
+                <p class="mb-1"><strong>YEAR:</strong> {{ result.student.session.year_name }}</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered border-dark text-center align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-start">SUBJECTS</th>
+                        <th>MAX</th>
+                        <th>OBT.</th>
+                        <th>RES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in result.marks %}
+                    <tr>
+                        <td class="text-start fw-bold small text-uppercase">{{ m.subject_name }}</td>
+                        <td>{{ m.total_marks }}</td>
+                        <td class="{% if m.marks_obtained < 33 %}text-danger fw-bold{% endif %}">{{ m.marks_obtained }}</td>
+                        <td>{% if m.marks_obtained >= 33 %}P{% else %}F{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row mt-3 p-2 summary-box mx-0 text-center g-2">
+            <div class="col-4 border-end border-secondary">
+                <small class="d-block text-muted">PERCENT</small>
+                <strong>{{ result.percentage }}%</strong>
+            </div>
+            <div class="col-4 border-end border-secondary">
+                <small class="d-block text-muted">DIVISION</small>
+                <strong>{{ result.division }}</strong>
+            </div>
+            <div class="col-4">
+                <small class="d-block text-muted">STATUS</small>
+                <strong class="{% if result.status == 'PASS' %}text-success{% else %}text-danger{% endif %}">{{ result.status }}</strong>
+            </div>
+        </div>
+
+        <div class="row mt-4 pt-4 text-center signature-section">
+            <div class="col-4">
+                <div style="border-top: 1px solid #000; margin-bottom: 5px;"></div>
+                <p>Exam Incharge</p>
+            </div>
+            <div class="col-4">
+                <div style="border-top: 1px solid #000; margin-bottom: 5px;"></div>
+                <p>Teacher</p>
+            </div>
+            <div class="col-4">
+                <div style="border-top: 1px solid #000; margin-bottom: 5px;"></div>
+                <p><strong>Principal</strong></p>
+            </div>
+        </div>
+
+        <div class="text-center mt-4 no-print">
+            <button onclick="window.print()" class="btn btn-dark w-100 fw-bold">Download / Print Marksheet</button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<footer class="text-center py-4 no-print text-muted" style="font-size: 0.8rem;">
+    <p>&copy; 2025 Digital Result System</p>
+</footer>
+
+</body>
+</html>
